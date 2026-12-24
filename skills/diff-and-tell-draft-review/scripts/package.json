@@ -1,0 +1,11 @@
+{
+  "name": "diff-and-tell-draft-review",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "diff": "^8.0.3",
+    "katex": "^0.16.27"
+  }
+}

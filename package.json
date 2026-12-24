@@ -1,0 +1,14 @@
+{
+  "name": "diff-and-tell",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "deps": "pnpm --dir skills/diff-and-tell-draft-review/scripts install --frozen-lockfile --ignore-scripts",
+    "test": "node --test tests/review.test.mjs",
+    "review": "node skills/diff-and-tell-draft-review/scripts/review.mjs"
+  }
+}

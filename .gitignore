@@ -1,0 +1,11 @@
+node_modules/
+.pnpm-store/
+/dist/
+
+# The root only runs scripts. Keep the lockfile under the skill.
+/pnpm-lock.yaml
+
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
