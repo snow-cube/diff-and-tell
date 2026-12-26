@@ -1,6 +1,7 @@
 node_modules/
 .pnpm-store/
 /dist/
+/examples/*/review.html
 
 # The root only runs scripts. Keep the lockfile under the skill.
 /pnpm-lock.yaml

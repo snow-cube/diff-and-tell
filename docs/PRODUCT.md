@@ -70,9 +70,9 @@ The tool is intended for research papers, technical documentation, Markdown draf
 
 The model for this exchange is a student walking an adviser through the revisions to a paper.
 
-After a round of editing, the student goes through the changes in order.
+The adviser asks for a revision. The student prepares a proposal and explains each change in turn.
 
-> First, this is how the original reads. I suggest the new wording mainly because…
+> First, you wanted readers to think about the opening question for themselves. I ended the paragraph there and cut the hint that followed.
 >
 > Second, there was a gap in the argument here, so I changed the order of the two paragraphs…
 >
@@ -95,7 +95,7 @@ Diff & Tell starts at a different point.
 | Aspect | Commenting on completed work | Diff & Tell |
 |---|---|---|
 | Starting point | Completed work | An organized set of suggestions |
-| Who takes the initiative | The author identifies an issue and gives feedback | The agent presents its edits and reasons |
+| How the review begins | The author identifies an issue and gives feedback | The agent responds to the author's request with proposed edits and explains each one |
 | Basic unit | Text or a position the author selects | An editorial suggestion with its own rationale |
 | Review process | Read the work, find problems, add comments | Understand, assess, and respond to each suggestion |
 | Source of the explanation | The author writes a comment | The agent explains first and the author responds |
@@ -161,27 +161,28 @@ The author can see more than one suggestion at a time and read on without confir
 
 **Every edit explained. Every decision yours.**
 
-The aim is for authors to be able to express a decision directly on each suggestion.
+Authors can respond as they read a suggestion, without selecting the passage again, quoting it, or keeping track of line numbers.
 
-| Action | Meaning |
+| Decision | Meaning |
 |---|---|
 | Accept | Adopt the proposed text |
 | Retain | Keep the original |
-| Comment | Give further instructions for revision |
 | Undecided | Defer judgment |
 
-Comments should allow the author to give varying degrees of direction.
+**Decisions and comments are independent.** The agent explains an edit. The author decides which wording to keep and can add a reason or ask for further changes. An author can make a decision, leave a comment, or do both.
 
 - Accept the proposal overall but keep a particular word.
 - Agree with the direction and ask for a shorter version.
 - Keep the original and explain why.
 - Ask the agent to reconsider because neither version works.
 
-Author decisions extend the point-by-point review. Responses should attach to existing review items so the author can use the work the agent has already done in grouping the edits and avoid extra steps.
+Author decisions extend the point-by-point review. Responses attach to the items the agent has already grouped. Both drafts and the explanation stay in place so the author can revisit, change, or withdraw a decision.
+
+**Let authors focus on exceptions.** “Keep the original in these two places, revise the third as indicated, and accept the rest.” The author can address just those three items and decide on the rest at handoff. A comment without a decision still calls for individual attention.
 
 ### Third level — Further revision
 
-After the author reviews the draft, the agent can use the decisions and comments to continue revising or prepare the final text.
+The tool collects the author's decisions and comments in reading order, each linked to the relevant passage. The author passes them back to the agent for further revision or, when authorized, preparation of the final text.
 
 > **Decisions already made should become the starting point for the next revision.**
 
@@ -190,7 +191,9 @@ The agent should preserve confirmed wording, design choices, and judgments acros
 This process should remain stateless, lightweight, and suited to short rounds of revision.
 
 ```text
-The agent writes and makes editorial judgments
+The author requests a revision
+            ↓
+The agent prepares a proposal in response
             ↓
 The agent groups edits into suggestions, each with its own rationale
             ↓
@@ -220,3 +223,4 @@ The agent revises or finalizes the draft according to those decisions
 - Give visual priority to the text, the differences, and the explanations.
 - Limit the number of labels, buttons, subtitles, and supporting instructions.
 - Make the interactions understandable through layout and behavior.
+- Show review controls on demand. Use a restrained vermilion accent for the author's decisions and comments. Distinguish choices through words and icons.

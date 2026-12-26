@@ -149,7 +149,7 @@ export function applyPlan(original, items, format = 'text') {
       ? edit.replacement.join(end || defaultEol) + end : ''
     const left = splitBlocks(before, format, cursor)
     const right = splitBlocks(after, format, written)
-    if (edit) groups.push(unit(left, right, before === after))
+    if (edit) groups.push({ ...unit(left, right, before === after), proposal: position(edit) })
     else left.forEach((block, i) => groups.push(unit([block], [right[i]], true)))
     output.push(after)
     cursor = until

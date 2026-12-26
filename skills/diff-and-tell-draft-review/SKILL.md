@@ -1,6 +1,6 @@
 ---
 name: diff-and-tell-draft-review
-description: Create or update a side-by-side HTML review of proposed edits or two drafts with point-by-point explanations. Skip routine editing, peer review, code diffs, and chat-only comparisons.
+description: Create or update a side-by-side HTML review of proposed edits or two drafts with point-by-point explanations, author decisions, and comments. Skip routine editing, peer review, code diffs, and chat-only comparisons.
 license: MIT
 ---
 
@@ -27,3 +27,5 @@ Proposals need at least one `replace` block. Use one per non-overlapping L range
 With two drafts, write notes only. Prefer L for edits and deletions, R for additions. If locations are unclear, run `node "SKILL_DIR/scripts/review.mjs" --list original.md revised.md` first.
 
 Check coverage and warnings. Fix misplaced notes, allowing deliberate gaps. Link the reported HTML. Skip routine HTML inspection and duplicate write-ups.
+
+For follow-up reviews, honor the author's feedback for that round. A comment alone leaves the decision open. Apply a collective choice only to changes with neither decision nor comment.

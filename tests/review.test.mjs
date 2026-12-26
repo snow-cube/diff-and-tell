@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { applyPlan, compare, parseReview, splitBlocks, measure, join as source } from '../skills/diff-and-tell-draft-review/scripts/compare.mjs'
+import { feedbackText, reviewSummary } from '../skills/diff-and-tell-draft-review/assets/feedback.mjs'
 import { render } from '../skills/diff-and-tell-draft-review/scripts/render.mjs'
 
 const skillDir = new URL('../skills/diff-and-tell-draft-review/', import.meta.url)
@@ -107,7 +108,18 @@ test('a range appears once at the first change it spans, retaining both endpoint
   const r = compare('A\n\nB','A\n\nC','text',items)
   assert.equal(r.groups[0].notes.length,0)
   assert.equal(r.groups[1].notes[0].anchor,3)
-  assert.match(preview(r,'text'),/data-line="L1" data-end="3"/)
+  const html = preview(r,'text')
+  assert.match(html,/data-line="L1" data-end="3"/)
+  assert.match(html,/<button class="ref" [^>]*aria-pressed="false">L1–L3<\/button>/)
+})
+
+test('only distinct, located note references are controls', () => {
+  const result = fromPlan('A\n\nB', edit('L3','X') + '## L1\nkeep\n## R9\nunknown')
+  const html = preview(result,'text')
+  assert.doesNotMatch(html,/<div class="note"[^>]*(?:role=|tabindex=)/)
+  assert.deepEqual([...html.matchAll(/<button class="ref"[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]), ['L1'])
+  assert.match(html,/<span class="ref">R9<\/span>/)
+  assert.match(html,/<a class="ref" [^>]*>L3<\/a>/)
 })
 
 test('a range covers every changed unit on its own side, and is displayed only once', () => {
@@ -377,4 +389,84 @@ test('plan input can export the exact derived source without overwriting inputs'
   assert.equal(run('a.md','notes.md','--export','b.md').status,1)
   assert.equal(read('b.md'),'# Title\r\n\r\nafter\r\n')
   assert.equal(list().length,4)
+})
+
+const feedbackRanges = result => Array.from(preview(result,'text').matchAll(/ data-change="([^"]+)"/g), m => m[1])
+
+test('feedback follows explicit edit boundaries, including retained lines inside a proposal', () => {
+  const review = parseReview(edit('L1-L3','Revised.\n\n') + edit('L4','New.') + edit('L5',''))
+  const plan = applyPlan('Start.\n\n\nNext.\nLast.',review.items)
+  assert.deepEqual(feedbackRanges(plan),['L1–L3','L4','L5'])
+})
+
+test('two-draft decisions cover whole changes regardless of note count or empty sides', () => {
+  const notes = parseReview('## L1\nOne\n## R3\nTwo\n## L3\nKeep')
+  const split = compare('Old\n\nSame','New\n\nMore\n\nSame','text',notes.items)
+  assert.equal(split.changes[0].notes.length,2)
+  assert.deepEqual(feedbackRanges(split),['L1 → R1–R3'])
+  assert.deepEqual(feedbackRanges(compare('','New','text')),['— → R1'])
+  assert.deepEqual(feedbackRanges(compare('Old','','text')),['L1 → —'])
+  assert.deepEqual(feedbackRanges(compare('Same','Same','text')),[])
+})
+
+test('a reply identifies its explanation even when the author skips the other one at the same range', () => {
+  const md = '## L1-L2 术语\n保留术语\n## L3\n另一个位置\n## L1-L2 语气\n保留语气\n'
+  const plan = fromPlan('A\nB\nC\n\nD', md + edit('L5','X'))
+  const pair = compare(plan.original,plan.revised,'text',parseReview(md).items)
+  for (const result of [plan,pair]) {
+    const html = preview(result,'text')
+    const entries = Array.from(html.matchAll(/data-reply="([^"]+)"(?: data-subject="([^"]+)")?/g),
+      ([,range,subject]) => ({ range, subject, retained:true, comment:'' }))
+    assert.deepEqual(entries.map(e=>e.subject), ['1/2 术语',undefined,'2/2 语气'])
+    entries[2].comment = '同意。'
+    const report = reviewSummary(entries)
+    assert.equal(report.responses[0].index,2)
+    const text = feedbackText('Draft',report,'')
+    assert.match(text,/Regarding: 2\/2 语气\n\n> 同意。/)
+    assert.doesNotMatch(text,/术语/)
+  }
+})
+
+test('identical untitled notes stay distinct, with short escaped excerpts only on retained text', () => {
+  const note = '## L1\n"A" <B>\n' + 'x'.repeat(80) + '\n'
+  const items = parseReview(note + note).items
+  const html = preview(compare('A','A','text',items),'text')
+  for (const n of [1,2]) assert.ok(html.includes(`data-subject="${n}/2 &quot;A&quot; &lt;B&gt; ${'x'.repeat(40)}…"`))
+  assert.doesNotMatch(preview(compare('A','B','text',items),'text'),/data-reply=|data-subject=/)
+})
+
+test('comments do not imply decisions, and only untouched changes take the collective choice', () => {
+  const entries = [
+    { range:'L1', decision:'accept', comment:'Use a shorter title.' },
+    { range:'L3', decision:'keep', comment:'' },
+    { range:'L5', decision:'', comment:'Think again.\n## L6' },
+    { range:'R7', retained:true, comment:'Keep this qualification.' },
+    { range:'L8', decision:'', comment:'   ' }
+  ]
+  const summary = reviewSummary(entries)
+  assert.deepEqual(summary.totals, { accepted:1, kept:1, commented:1, pending:1 })
+  const unchanged = feedbackText('Draft',summary,'')
+  assert.match(unchanged,/\(1\) — Undecided/)
+  const accepted = feedbackText('Draft',summary,'accept')
+  const kept = feedbackText('Draft',summary,'keep')
+  assert.equal(accepted.replace(') — Accept.',') — Undecided.'),unchanged)
+  assert.equal(kept.replace(') — Keep original.',') — Undecided.'),unchanged)
+  assert.deepEqual(accepted.split('\n').filter(line => line.startsWith('## ')),[
+    '## L1 — Accept with comments','## L3 — Keep original','## L5 — Comment','## R7 — Comment on unchanged text'
+  ])
+  assert.ok(accepted.includes('> Think again.\n> ## L6'))
+  assert.ok(!accepted.includes('L8'))
+  entries[0].decision = ''
+  assert.equal(reviewSummary(entries).totals.commented,2)
+  assert.equal(entries[0].comment,'Use a shorter title.')
+})
+
+test('an author can decide once for the rest or submit only a reply on unchanged text', () => {
+  const pending = reviewSummary([{range:'L1',decision:'',comment:''}])
+  assert.equal(feedbackText('Draft',pending,''),'')
+  assert.match(feedbackText('Draft',pending,'keep'),/\(1\) — Keep original/)
+  const note = reviewSummary([{range:'R2',retained:true,comment:'保留限定。'}])
+  assert.equal(note.totals.pending,0)
+  assert.equal(feedbackText('Draft',note,'accept'),feedbackText('Draft',note,''))
+  assert.match(feedbackText('Draft',note,''),/R2 — Comment on unchanged text\n\n> 保留限定。/)
 })
